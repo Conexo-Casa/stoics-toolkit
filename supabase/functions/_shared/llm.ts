@@ -42,7 +42,7 @@ export async function chat(messages: ChatMessage[], opts: ChatOptions = {}) {
     headers: {
       Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
-      "HTTP-Referer": Deno.env.get("APP_URL") || "https://github.com/Conexo-Casa/stoics-toolkit",
+      "HTTP-Referer": Deno.env.get("APP_URL") || "https://stoic.conexo.casa",
       "X-Title": "Stoic's Toolkit",
     },
     body: JSON.stringify(body),

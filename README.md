@@ -4,7 +4,8 @@
 
 Free, ad-free and open source (AGPL-3.0) from [Conexo Casa](https://conexo.casa), an Arizona 501(c)(3) nonprofit. Built mobile-first as an installable Progressive Web App (PWA).
 
-**Use it:** https://conexo-casa.github.io/stoics-toolkit/. On your phone, open the link and choose *Add to Home Screen*.
+**Use it:** https://stoic.conexo.casa. On your phone, open the link and choose *Add to Home Screen*.
+(Mirror: https://conexo-casa.github.io/stoics-toolkit/)
 
 ---
 
@@ -50,6 +51,11 @@ cp .env.example .env.local      # set VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHA
 npm run dev                     # http://localhost:8080
 npm run typecheck && npm run lint && npm run build
 ```
+
+Self-hosting the web app: `deploy/www/` holds the Docker stack that serves
+stoic.conexo.casa. It's an nginx container that polls the `web-latest` GitHub
+release (published by `release-web.yml` on every push), verifies the sha256 and
+switches versions atomically, so deploying needs no inbound access.
 
 Self-hosting the backend:
 
