@@ -5,6 +5,7 @@ import { ThemeProvider } from "next-themes";
 import { BookOpen, GraduationCap, ListChecks, Settings as Gear, Sun } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/hooks/useAuth";
+import { PasswordRecovery } from "@/components/PasswordRecovery";
 import { cn } from "@/lib/utils";
 
 const Today = lazy(() => import("@/pages/Today"));
@@ -83,6 +84,7 @@ export default function App() {
             </main>
             <TabBar />
             <Toaster position="top-center" />
+            <PasswordRecovery />
           </BrowserRouter>
         </AuthProvider>
       </QueryClientProvider>

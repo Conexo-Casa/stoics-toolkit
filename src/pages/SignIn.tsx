@@ -50,6 +50,18 @@ export default function SignIn() {
         <div><Label htmlFor="pw">Password</Label><Input id="pw" type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} minLength={8} required className="h-12" value={pw} onChange={(e) => setPw(e.target.value)} /></div>
         <Button type="submit" className="h-12 w-full text-base" disabled={busy}>{busy ? "…" : mode === "in" ? "Sign in" : "Create free account"}</Button>
       </form>
+      {mode === "in" && (
+        <button type="button" className="mt-3 w-full text-center text-sm text-bronze underline-offset-2 hover:underline" disabled={busy}
+          onClick={async () => {
+            if (!email) { toast.error("Enter your email address first."); return; }
+            setBusy(true);
+            const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + import.meta.env.BASE_URL });
+            setBusy(false);
+            if (error) toast.error(error.message); else toast.success("If that address has an account, a reset link is on its way.");
+          }}>
+          Forgot your password?
+        </button>
+      )}
       <p className="mt-4 text-center text-xs text-muted-foreground">Free, no ads, no tracking. Your data is private to your account.</p>
     </div>
   );
