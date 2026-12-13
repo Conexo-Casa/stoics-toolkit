@@ -29,11 +29,9 @@ services:
           pids: 64
     labels:
       caddy: stoic.conexo.casa
-      caddy.@inward.remote_ip: 192.168.4.0/24 100.64.0.0/10 127.0.0.1/8
-      caddy.@geofilter.maxmind_geolocation.db_path: /usr/share/GeoIP/GeoLite2-Country.mmdb
-      caddy.@geofilter.maxmind_geolocation.allow_countries: US MX CA
-      caddy.reverse_proxy_1: "@inward {{upstreams 80}}"
-      caddy.reverse_proxy_2: "@geofilter {{upstreams 80}}"
+      # Open to all countries (public app, shared on social media). To restore
+      # the estate geofilter, copy the @inward/@geofilter labels from conexo-wordpress.
+      caddy.reverse_proxy: "{{upstreams 80}}"
       caddy.header.Strict-Transport-Security: max-age=31536000
       caddy.header.Content-Security-Policy: frame-ancestors 'self'
       caddy.tls.ca: https://acme-v02.api.letsencrypt.org/directory
