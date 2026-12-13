@@ -1,0 +1,47 @@
+# Portainer stack "stoics-toolkit" on the www host (Conexo Casa estate).
+# Serves https://stoic.conexo.casa via the host's label-driven Caddy.
+# Config files live in /opt/containers/stoics-toolkit/ (copies of deploy/www/).
+# The container keeps itself current from the GitHub release "web-latest".
+services:
+  stoics-toolkit-web:
+    image: nginx:1.31.11-alpine
+    container_name: stoics-toolkit-web
+    restart: always
+    init: true
+    environment:
+      - STOIC_SYNC_INTERVAL=300
+    volumes:
+      - /opt/containers/stoics-toolkit/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - /opt/containers/stoics-toolkit/stoic-sync.sh:/docker-entrypoint.d/40-stoic-sync.sh:ro
+      - stoic-site:/srv/stoic
+    networks:
+      backend:
+        ipv4_address: 172.22.0.250
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/healthz"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          pids: 64
+    labels:
+      caddy: stoic.conexo.casa
+      caddy.@inward.remote_ip: 192.168.4.0/24 100.64.0.0/10 127.0.0.1/8
+      caddy.@geofilter.maxmind_geolocation.db_path: /usr/share/GeoIP/GeoLite2-Country.mmdb
+      caddy.@geofilter.maxmind_geolocation.allow_countries: US MX CA
+      caddy.reverse_proxy_1: "@inward {{upstreams 80}}"
+      caddy.reverse_proxy_2: "@geofilter {{upstreams 80}}"
+      caddy.header.Strict-Transport-Security: max-age=31536000
+      caddy.header.Content-Security-Policy: frame-ancestors 'self'
+      caddy.tls.ca: https://acme-v02.api.letsencrypt.org/directory
+      caddy.tls.protocols: tls1.3
+
+volumes:
+  stoic-site:
+
+networks:
+  backend:
+    external: true

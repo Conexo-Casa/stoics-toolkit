@@ -1,0 +1,52 @@
+name: Publish web build (self-hosted servers)
+
+# Builds the PWA for a domain root ("/") and publishes it to the release
+# "web-latest". Self-hosted servers (deploy/www/stoic-sync.sh, e.g.
+# stoic.conexo.casa) poll that release, verify the sha256 and switch over
+# atomically. No inbound access to the servers is needed.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md', 'supabase/**', 'tests/**', 'scripts/**', 'deploy/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-web
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '22', cache: 'npm' }
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_BASE_PATH: /
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Refuse a build without a backend key
+        run: grep -rq 'eyJ\|sb_publishable_' dist/assets/ || { echo "::error::VITE_SUPABASE_PUBLISHABLE_KEY repo variable is not set"; exit 1; }
+      - name: Package
+        run: |
+          tar -czf stoics-toolkit-web.tar.gz -C dist .
+          sha256sum stoics-toolkit-web.tar.gz > stoics-toolkit-web.tar.gz.sha256
+          cat stoics-toolkit-web.tar.gz.sha256
+      - name: Publish to release web-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          if ! gh release view web-latest >/dev/null 2>&1; then
+            gh release create web-latest --title "Web build (latest)" --prerelease \
+              --notes "Built automatically from main for self-hosted servers. Not a versioned release."
+          fi
+          # Upload the archive first and the checksum last, so a poller never
+          # sees a new checksum before its archive exists.
+          gh release upload web-latest stoics-toolkit-web.tar.gz --clobber
+          gh release upload web-latest stoics-toolkit-web.tar.gz.sha256 --clobber
+          gh release edit web-latest --notes "Commit ${SHA}. Built automatically from main for self-hosted servers."
