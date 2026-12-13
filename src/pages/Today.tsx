@@ -116,8 +116,8 @@ function SignedOutToday() {
   return (
     <div className="space-y-4">
       <div className="px-4">
-        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="Stoic's Toolkit — Applied Stoicism" className="mx-auto mb-2 w-full max-w-sm dark:hidden" />
-        <img src={`${import.meta.env.BASE_URL}logo-dark.svg`} alt="Stoic's Toolkit — Applied Stoicism" className="mx-auto mb-2 hidden w-full max-w-sm dark:block" />
+        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="Stoic's Toolkit — Applied Stoicism" className="mx-auto mb-2 w-full max-w-sm dark:hidden md:!hidden" />
+        <img src={`${import.meta.env.BASE_URL}logo-dark.svg`} alt="Stoic's Toolkit — Applied Stoicism" className="mx-auto mb-2 hidden w-full max-w-sm dark:block md:!hidden" />
       </div>
       <div className="px-4"><QuoteBlock text={q.text} cite={q.ref} to={refLink(q)} /></div>
       <SignInPrompt what="Get a daily plan with a Stoic approach to every task." />

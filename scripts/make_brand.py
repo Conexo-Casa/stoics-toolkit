@@ -141,6 +141,19 @@ def lockup_svg(f, dark=False):
             f'</svg>'), width
 
 
+def wordmark_svg(f, dark=False):
+    """Text only (no emblem), for headers where the emblem sits beside it at its own size."""
+    title_c = PARCH if dark else SLATE
+    t1, w1 = text_path(f, "STOIC'S TOOLKIT", 120, 0, 0, tracking=0.04)
+    t2, w2 = text_path(f, "APPLIED STOICISM", 46, 0, 0, tracking=0.28)
+    # same geometry as the lockup, cropped to the text block (y 176..386)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 176 {w1 + 8:.0f} 210">'
+            f'<path transform="translate(0 268)" fill="{title_c}" d="{t1}"/>'
+            f'<rect x="4" y="304" width="{w1 - 8:.0f}" height="4" fill="{BRONZE}" opacity="0.7"/>'
+            f'<path transform="translate({(w1 - w2) / 2:.1f} 378)" fill="{BRONZE}" d="{t2}"/>'
+            f'</svg>')
+
+
 def png(svg, w, h=None):
     return cairosvg.svg2png(bytestring=svg.encode(), output_width=w, output_height=h or w)
 
@@ -170,6 +183,9 @@ if __name__ == "__main__":
     for dark, name in ((False, "logo"), (True, "logo-dark")):
         svg, w = lockup_svg(f, dark)
         (BRAND / f"{name}.svg").write_text(svg)
+        wm = wordmark_svg(f, dark)
+        wname = "wordmark-dark" if dark else "wordmark"
+        (BRAND / f"{wname}.svg").write_text(wm); (PUB / f"{wname}.svg").write_text(wm)
         save_png(svg, BRAND / f"{name}.png", w * 2 // 2, 512)
 
     # Social card 1200x630 on parchment with the light lockup centred.

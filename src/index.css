@@ -61,4 +61,5 @@
 @layer components {
   .quote { @apply font-serif italic leading-relaxed; }
   .tabbar-pad { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  @media (min-width: 768px) { .tabbar-pad { padding-bottom: 3rem; } }
 }
