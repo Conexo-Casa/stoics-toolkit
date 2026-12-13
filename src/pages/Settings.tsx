@@ -147,6 +147,8 @@ export default function Settings() {
         </Card>
         <Card title="About" icon={Heart}>
           <div className="space-y-2 text-sm">
+            <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="Stoic's Toolkit — Applied Stoicism" className="mb-3 w-full max-w-xs dark:hidden" />
+            <img src={`${import.meta.env.BASE_URL}logo-dark.svg`} alt="Stoic's Toolkit — Applied Stoicism" className="mb-3 hidden w-full max-w-xs dark:block" />
             <p><span className="font-serif text-base">Stoic's Toolkit</span> is free and open source, made by <a className="text-bronze underline" href="https://conexo.casa" target="_blank" rel="noopener noreferrer">Conexo Casa</a>, an Arizona 501(c)(3) nonprofit.</p>
             <p className="text-muted-foreground">Licensed under the GNU AGPL v3. You may use, study, share and improve it. If you run a modified version for others, you must share your source.</p>
             <p className="text-muted-foreground">The AI assistant can make mistakes, and it isn't medical, legal or financial advice. Your checklist, plans and calendar settings are private to your account, and you can delete them at any time.</p>

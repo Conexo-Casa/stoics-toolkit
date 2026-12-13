@@ -35,7 +35,7 @@ export default function SignIn() {
     <div className="px-4 pt-4">
       <Link to="/" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" /> Back</Link>
       <div className="mt-6 text-center">
-        <img src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" className="mx-auto h-20 w-20 rounded-2xl shadow" />
+        <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="mx-auto h-20 w-20 rounded-2xl shadow" />
         <h1 className="mt-3 text-2xl font-semibold">Stoic's Toolkit</h1>
         <p className="quote mt-1 text-muted-foreground">“Begin the morning by saying to thyself…”</p>
       </div>

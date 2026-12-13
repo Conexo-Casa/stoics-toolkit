@@ -115,6 +115,10 @@ function SignedOutToday() {
   const q = quoteForDate(localToday());
   return (
     <div className="space-y-4">
+      <div className="px-4">
+        <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="Stoic's Toolkit — Applied Stoicism" className="mx-auto mb-2 w-full max-w-sm dark:hidden" />
+        <img src={`${import.meta.env.BASE_URL}logo-dark.svg`} alt="Stoic's Toolkit — Applied Stoicism" className="mx-auto mb-2 hidden w-full max-w-sm dark:block" />
+      </div>
       <div className="px-4"><QuoteBlock text={q.text} cite={q.ref} to={refLink(q)} /></div>
       <SignInPrompt what="Get a daily plan with a Stoic approach to every task." />
       <div className="mx-4 rounded-xl border bg-card p-4 text-sm shadow-sm">

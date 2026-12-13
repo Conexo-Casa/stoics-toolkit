@@ -33,7 +33,7 @@ export default defineConfig(({ mode }) => ({
       filename: "sw.ts",
       registerType: "autoUpdate",
       injectRegister: false,
-      includeAssets: ["favicon.svg", "icons/*.png"],
+      includeAssets: ["favicon.svg", "favicon.ico", "apple-touch-icon.png", "logo.svg", "logo-dark.svg", "icons/*.png"],
       devOptions: { enabled: mode === "development", type: "module" },
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
