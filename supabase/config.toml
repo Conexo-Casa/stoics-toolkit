@@ -1,0 +1,10 @@
+project_id = "kanzvvnhilhzjkukrjij"
+
+# daily-plan: the scheduler authenticates with x-cron-secret; app calls are
+# still verified in-code with auth.getUser(). push: the VAPID public key is
+# public by design; the "test" action verifies the user in-code.
+[functions.daily-plan]
+verify_jwt = false
+
+[functions.push]
+verify_jwt = false

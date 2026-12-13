@@ -1,0 +1,59 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md', 'supabase/**', 'tests/**', 'scripts/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Serialise, never cancel: a killed deploy can leave a half-published site.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '22', cache: 'npm' }
+      - run: npm ci
+      - name: Build
+        run: npm run build
+        env:
+          # Repo variable PAGES_BASE: "/" when a custom domain (CNAME) is set,
+          # otherwise the default project path.
+          VITE_BASE_PATH: ${{ vars.PAGES_BASE || '/stoics-toolkit/' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - name: SPA fallback + custom domain
+        run: |
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+          if [ -n "${{ vars.PAGES_CNAME }}" ]; then echo "${{ vars.PAGES_CNAME }}" > dist/CNAME; fi
+      - name: Refuse to publish a build without a backend key
+        run: grep -rq 'eyJ\|sb_publishable_' dist/assets/ || { echo "::error::VITE_SUPABASE_PUBLISHABLE_KEY repo variable is not set"; exit 1; }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
+      - name: Verify the site serves this build
+        run: |
+          URL="${{ steps.d.outputs.page_url }}"
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /tmp/i.html -w '%{http_code}' "${URL}?v=${{ github.sha }}")
+            [ "$code" = 200 ] && grep -q 'Stoic' /tmp/i.html && { echo "Live: $URL"; exit 0; }
+            sleep 6
+          done
+          echo "::error::Site did not come up at $URL"; exit 1

@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Parchment, marble and bronze */
+    --background: 42 38% 94%;
+    --foreground: 210 20% 16%;
+    --card: 40 45% 98%;
+    --card-foreground: 210 20% 16%;
+    --popover: 40 45% 98%;
+    --popover-foreground: 210 20% 16%;
+    --primary: 210 22% 22%;
+    --primary-foreground: 42 38% 96%;
+    --secondary: 38 30% 88%;
+    --secondary-foreground: 210 20% 18%;
+    --muted: 38 25% 89%;
+    --muted-foreground: 210 10% 38%;
+    --accent: 33 55% 42%;
+    --accent-foreground: 42 38% 97%;
+    --destructive: 0 65% 45%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 36 22% 80%;
+    --input: 36 22% 78%;
+    --ring: 33 55% 42%;
+    --bronze: 33 55% 42%;
+    --radius: 0.75rem;
+  }
+  .dark {
+    --background: 212 20% 10%;
+    --foreground: 40 30% 90%;
+    --card: 212 18% 14%;
+    --card-foreground: 40 30% 90%;
+    --popover: 212 18% 14%;
+    --popover-foreground: 40 30% 90%;
+    --primary: 38 45% 70%;
+    --primary-foreground: 212 20% 10%;
+    --secondary: 212 15% 20%;
+    --secondary-foreground: 40 30% 90%;
+    --muted: 212 15% 18%;
+    --muted-foreground: 40 10% 65%;
+    --accent: 33 60% 55%;
+    --accent-foreground: 212 20% 10%;
+    --destructive: 0 60% 50%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 212 14% 24%;
+    --input: 212 14% 26%;
+    --ring: 33 60% 55%;
+    --bronze: 33 60% 58%;
+  }
+  * { @apply border-border; }
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    padding-top: env(safe-area-inset-top);
+  }
+  h1, h2, h3 { @apply font-serif; }
+}
+
+@layer components {
+  .quote { @apply font-serif italic leading-relaxed; }
+  .tabbar-pad { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+}
