@@ -24,6 +24,7 @@ const VENDOR_CHUNKS: Record<string, string[]> = {
 
 export default defineConfig(({ mode }) => ({
   base: BASE,
+  define: { __APP_VERSION__: JSON.stringify(process.env.npm_package_version || "dev") },
   server: { host: "::", port: 8080 },
   plugins: [
     react(),

@@ -150,6 +150,10 @@ export default function Settings() {
             <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="Stoic's Toolkit — Applied Stoicism" className="mb-3 w-full max-w-xs dark:hidden" />
             <img src={`${import.meta.env.BASE_URL}logo-dark.svg`} alt="Stoic's Toolkit — Applied Stoicism" className="mb-3 hidden w-full max-w-xs dark:block" />
             <p><span className="font-serif text-base">Stoic's Toolkit</span> is free and open source, made by <a className="text-bronze underline" href="https://conexo.casa" target="_blank" rel="noopener noreferrer">Conexo Casa</a>, an Arizona 501(c)(3) nonprofit.</p>
+            <p className="text-muted-foreground">
+              Version {__APP_VERSION__} ·{" "}
+              <a className="text-bronze underline" href="https://github.com/Conexo-Casa/stoics-toolkit/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">What's new</a>
+            </p>
             <p className="text-muted-foreground">Licensed under the GNU AGPL v3. You may use, study, share and improve it. If you run a modified version for others, you must share your source.</p>
             <p className="text-muted-foreground">The AI assistant can make mistakes, and it isn't medical, legal or financial advice. Your checklist, plans and calendar settings are private to your account, and you can delete them at any time.</p>
             <a className="inline-flex items-center gap-1.5 text-bronze underline" href={REPO} target="_blank" rel="noopener noreferrer"><Github className="h-4 w-4" /> Source code on GitHub</a>
