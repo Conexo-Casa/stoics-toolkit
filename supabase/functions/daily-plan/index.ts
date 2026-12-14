@@ -10,8 +10,8 @@
 //     user whose local reminder time has arrived, generating the plan first.
 import { cors, fail, isCron, json, localDate, localMinutes, requireUser, secret, serviceClient, withinBudget } from "../_shared/common.ts";
 import { chat, parseJsonObject } from "../_shared/llm.ts";
-import { decrypt } from "../_shared/crypto.ts";
-import { fetchEvents, type CalEvent } from "../_shared/caldav.ts";
+import type { CalEvent } from "../_shared/caldav.ts";
+import { calendarEvents, loadCalendar } from "../_shared/calendar.ts";
 import { quoteForDate } from "../_shared/quotes.ts";
 import { wallClockToInstant } from "../_shared/ical.ts";
 import { sendPush } from "../_shared/push.ts";
@@ -41,7 +41,8 @@ export interface Plan {
   perspective: { title: string; text: string; sources: { title: string; url: string }[] };
   evening_questions: string[];
   quote: { text: string; ref: string };
-  calendar: { connected: boolean; error?: string; events: number };
+  /** writable: false for read-only iCal links (Google); absent on plans made before 0.9.1 (CalDAV only). */
+  calendar: { connected: boolean; writable?: boolean; error?: string; events: number };
   generated_at: string;
 }
 
@@ -97,7 +98,8 @@ async function perspective(svc: SupabaseClient, date: string): Promise<Plan["per
 function dayWindow(date: string, tz: string) {
   const [y, mo, d] = date.split("-").map(Number);
   const start = wallClockToInstant({ y, mo, d, h: 0, mi: 0, s: 0 }, tz);
-  const end = new Date(start.getTime() + 24 * 3600 * 1000);
+  const next = new Date(Date.UTC(y, mo - 1, d + 1)); // next local midnight: 23 or 25 h away on DST days
+  const end = wallClockToInstant({ y: next.getUTCFullYear(), mo: next.getUTCMonth() + 1, d: next.getUTCDate(), h: 0, mi: 0, s: 0 }, tz);
   return { start: start.toISOString(), end: end.toISOString() };
 }
 
@@ -111,7 +113,7 @@ const EMPTY_PERSPECTIVE: Plan["perspective"] = { title: "", text: "", sources: [
 async function buildPlan(svc: SupabaseClient, userId: string, date: string, tz: string): Promise<Plan> {
   const [{ data: items }, { data: cal }, { data: prev }] = await Promise.all([
     svc.from("checklist_items").select("id, kind, title, detail, priority").eq("user_id", userId).eq("status", "active").order("priority", { ascending: false }).limit(80),
-    svc.from("caldav_accounts").select("calendar_url, username, password_enc").eq("user_id", userId).maybeSingle(),
+    loadCalendar(svc, userId).catch(() => null).then((c) => ({ data: c })),
     svc.from("daily_plans").select("plan_date, plan, done, evening_note").eq("user_id", userId).lt("plan_date", date).order("plan_date", { ascending: false }).limit(1).maybeSingle(),
   ]);
 
@@ -121,11 +123,11 @@ async function buildPlan(svc: SupabaseClient, userId: string, date: string, tz: 
     : perspective(svc, date).catch((e) => { console.error("perspective", (e as Error).message); return EMPTY_PERSPECTIVE; });
 
   let events: CalEvent[] = [];
-  const calendar: Plan["calendar"] = { connected: !!cal, events: 0 };
+  const calendar: Plan["calendar"] = { connected: !!cal, writable: cal?.kind === "caldav", events: 0 };
   if (cal) {
     try {
       const w = dayWindow(date, tz);
-      events = await fetchEvents({ url: cal.calendar_url, username: cal.username, password: await decrypt(cal.password_enc) }, w.start, w.end, tz);
+      events = await calendarEvents(cal, w.start, w.end, tz);
       calendar.events = events.length;
     } catch (e) {
       calendar.error = (e as Error).message;

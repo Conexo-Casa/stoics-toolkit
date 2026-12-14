@@ -2,6 +2,23 @@
 
 All notable changes to Stoic's Toolkit. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.9.1] — 2026-12-13
+
+### Added
+- **Google Calendar.** Settings → Calendar has a new Google tab with step-by-step instructions. Paste
+  your calendar's *Secret address in iCal format* and your daily plan includes your Google appointments.
+  This covers repeating events (including deleted, moved and cancelled ones), all-day events and events
+  that run past midnight. The private address is stored encrypted and never shown again. It works with
+  other iCal links too (Outlook.com, Proton, iCloud public calendars).
+- **"Add to calendar" for everyone.** Without a CalDAV calendar, a task can be opened in Google Calendar
+  with everything filled in (tap Save), or downloaded as an .ics file for Apple Calendar or Outlook.
+- Today offers to rebuild the plan once you connect a calendar, so your appointments show up straight away.
+
+### Changed
+- A "day" now runs from local midnight to the next local midnight, so 23- and 25-hour days around
+  daylight-saving changes no longer miss or double-count events.
+- The private-network guard for calendar addresses now also blocks the 100.64.0.0/10 range.
+
 ## [0.9.0] — 2026-12-13
 
 First public release. Free, open source (AGPL-3.0), from Conexo Casa, an Arizona 501(c)(3) nonprofit.
@@ -34,4 +51,5 @@ Live at **https://stoic.conexo.casa** (mirror: https://conexo-casa.github.io/sto
 - English only.
 - The AI coach can make mistakes. It isn't medical, legal or financial advice.
 
+[0.9.1]: https://github.com/Conexo-Casa/stoics-toolkit/releases/tag/v0.9.1
 [0.9.0]: https://github.com/Conexo-Casa/stoics-toolkit/releases/tag/v0.9.0

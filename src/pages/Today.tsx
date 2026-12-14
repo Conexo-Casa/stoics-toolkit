@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, CalendarDays, ChevronDown, Globe, Loader2, Moon, RefreshCw, Sunrise } from "lucide-react";
+import { CalendarPlus, CalendarDays, ChevronDown, Download, ExternalLink, Globe, Loader2, Moon, RefreshCw, Sunrise } from "lucide-react";
+import { downloadIcs, googleCalendarUrl, type NewEvent } from "@/lib/calendarLinks";
 import { toast } from "sonner";
 import { PageHeader, QuoteBlock, SignInPrompt, CONTROL_LABEL, VIRTUE_LABEL } from "@/components/common";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,8 @@ interface Plan {
   date: string; greeting: string; focus_virtue: string; morning_intention: string; tasks: Task[];
   perspective: { title: string; text: string; sources: { title: string; url: string }[] };
   evening_questions: string[]; quote: { text: string; ref: string };
-  calendar: { connected: boolean; error?: string; events: number };
+  /** writable is false for a read-only Google/iCal link; absent on older plans (CalDAV, writable). */
+  calendar: { connected: boolean; writable?: boolean; error?: string; events: number };
 }
 interface PlanRow { plan: Plan; done: string[]; evening_note: string | null }
 
@@ -40,7 +42,8 @@ function Score({ label, n }: { label: string; n: number }) {
   );
 }
 
-function AddToCalendar({ task, onClose }: { task: Task | null; onClose: () => void }) {
+/** writable: a CalDAV calendar we can add to directly. Otherwise offer Google's add-event page and an .ics file. */
+function AddToCalendar({ task, writable, onClose }: { task: Task | null; writable: boolean; onClose: () => void }) {
   const [when, setWhen] = useState("");
   const [mins, setMins] = useState(30);
   useEffect(() => {
@@ -50,14 +53,19 @@ function AddToCalendar({ task, onClose }: { task: Task | null; onClose: () => vo
     const p = (n: number) => String(n).padStart(2, "0");
     setWhen(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`);
   }, [task]);
+  const event = (): NewEvent => {
+    const start = new Date(when);
+    return {
+      title: task!.title,
+      description: `${task!.approach}\n\nReflect: ${task!.topic}\n\n(Stoic's Toolkit · https://stoic.conexo.casa)`,
+      start, end: new Date(start.getTime() + mins * 60000),
+    };
+  };
+  const valid = !!when && !isNaN(new Date(when).getTime());
   const add = useMutation({
     mutationFn: () => {
-      const start = new Date(when);
-      return callFn("calendar", {
-        action: "add", title: task!.title,
-        description: `${task!.approach}\n\nReflect: ${task!.topic}\n\n(Stoic's Toolkit)`,
-        start: start.toISOString(), end: new Date(start.getTime() + mins * 60000).toISOString(),
-      });
+      const ev = event();
+      return callFn("calendar", { action: "add", title: ev.title, description: ev.description, start: ev.start.toISOString(), end: ev.end.toISOString() });
     },
     onSuccess: () => { toast.success("Added to your calendar"); onClose(); },
     onError: (e: Error) => toast.error(e.message),
@@ -71,7 +79,21 @@ function AddToCalendar({ task, onClose }: { task: Task | null; onClose: () => vo
           <div><Label htmlFor="w">Start</Label><Input id="w" type="datetime-local" className="h-11" value={when} onChange={(e) => setWhen(e.target.value)} /></div>
           <div><Label htmlFor="m">Minutes</Label><Input id="m" type="number" min={5} step={5} className="h-11" value={mins} onChange={(e) => setMins(Number(e.target.value) || 30)} /></div>
         </div>
-        <DialogFooter><Button className="h-11 w-full" disabled={!when || add.isPending} onClick={() => add.mutate()}>{add.isPending ? "Adding…" : "Add event"}</Button></DialogFooter>
+        {writable ? (
+          <DialogFooter><Button className="h-11 w-full" disabled={!valid || add.isPending} onClick={() => add.mutate()}>{add.isPending ? "Adding…" : "Add event"}</Button></DialogFooter>
+        ) : (
+          <div className="space-y-2">
+            <Button asChild className="h-11 w-full" disabled={!valid}>
+              <a href={valid ? googleCalendarUrl(event()) : undefined} target="_blank" rel="noopener noreferrer" onClick={() => setTimeout(onClose, 300)}>
+                <ExternalLink className="mr-2 h-4 w-4" /> Open in Google Calendar
+              </a>
+            </Button>
+            <Button variant="outline" className="h-11 w-full" disabled={!valid} onClick={() => { downloadIcs(event()); onClose(); }}>
+              <Download className="mr-2 h-4 w-4" /> Apple Calendar / Outlook (.ics)
+            </Button>
+            <p className="text-center text-xs text-muted-foreground">Google opens with the task filled in. Tap <span className="font-medium">Save</span> there.</p>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -146,6 +168,12 @@ export default function Today() {
     staleTime: Infinity,
     queryFn: () => callFn<PlanRow>("daily-plan", { date }),
   });
+  // Current calendar connection (not the one recorded in a cached plan): decides direct add vs Google link.
+  const cal = useQuery({
+    queryKey: ["cal"],
+    enabled: !!user,
+    queryFn: () => callFn<{ connected: boolean; writable?: boolean }>("calendar", { action: "status" }),
+  });
   useEffect(() => { setNote(plan.data?.evening_note ?? ""); }, [plan.data?.evening_note]);
 
   const regen = useMutation({
@@ -208,9 +236,13 @@ export default function Today() {
                   <p className="mt-3 text-xs">Focus virtue: <span className="font-semibold">{VIRTUE_LABEL[p.focus_virtue] ?? p.focus_virtue}</span> · {left} of {p.tasks.length} left</p>
                 </section>
 
-                {!p.calendar.connected ? (
+                {!p.calendar.connected && cal.data?.connected ? (
+                  <button type="button" disabled={regen.isPending} onClick={() => regen.mutate()} className="flex w-full items-center gap-2 rounded-lg border border-dashed border-bronze p-3 text-left text-sm hover:bg-muted">
+                    <RefreshCw className="h-4 w-4 shrink-0 text-bronze" /> Your calendar is connected. Tap to rebuild today's plan with your appointments.
+                  </button>
+                ) : !p.calendar.connected ? (
                   <Link to="/settings#calendar" className="flex items-center gap-2 rounded-lg border border-dashed p-3 text-sm text-muted-foreground hover:border-bronze">
-                    <CalendarDays className="h-4 w-4" /> Connect your calendar so your plan includes your appointments.
+                    <CalendarDays className="h-4 w-4" /> Connect your calendar (Google, iCloud, Nextcloud…) so your plan includes your appointments.
                   </Link>
                 ) : p.calendar.error ? (
                   <p className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">Calendar: {p.calendar.error}</p>
@@ -220,7 +252,7 @@ export default function Today() {
                   <h2 className="mb-2 text-lg font-semibold">Your tasks</h2>
                   <ul className="space-y-2">
                     {p.tasks.map((t) => (
-                      <TaskCard key={t.id} t={t} done={done.includes(t.id)} onToggle={() => toggle(t.id)} onCalendar={p.calendar.connected ? () => setCalTask(t) : undefined} />
+                      <TaskCard key={t.id} t={t} done={done.includes(t.id)} onToggle={() => toggle(t.id)} onCalendar={() => setCalTask(t)} />
                     ))}
                   </ul>
                   <p className="mt-2 text-xs text-muted-foreground">Tap a task to see the Stoic approach. Focus on what's in your control. For the rest, do your part and accept the outcome.</p>
@@ -259,7 +291,7 @@ export default function Today() {
           })()}
         </div>
       )}
-      <AddToCalendar task={calTask} onClose={() => setCalTask(null)} />
+      <AddToCalendar task={calTask} writable={!!cal.data?.connected && cal.data.writable !== false} onClose={() => setCalTask(null)} />
     </div>
   );
 }

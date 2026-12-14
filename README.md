@@ -15,7 +15,7 @@ Free, ad-free and open source (AGPL-3.0) from [Conexo Casa](https://conexo.casa)
 |---|---|
 | **Stoic's Mentor** | 12 short lessons, from the dichotomy of control and the three disciplines to memento mori, the view from above and the evening review. Each has an original summary, a practice exercise, passages from the classic texts, and linked videos from the [Bygone Philosophy](https://www.youtube.com/@BygonePhilosophy) and [Aperture](https://www.youtube.com/@ApertureThinking) YouTube channels. Plus a curated reading list. |
 | **Stoic's Checklist** | An AI coach interviews you, one question at a time, and builds your personal checklist: values, roles, goals, objectives, habits, and what is **in your control**, what you can **influence**, and what is **not in your control**. This becomes the assistant's memory. You can edit everything by hand too. |
-| **Stoic's Assistant** | Every morning it builds your plan from your checklist, today's events on your **CalDAV calendar** and yesterday's progress. Each task is scored for **relevance** and **importance**, tagged with what you control and a virtue, and given a practical Stoic **approach** and a **topic to reflect on**. It adds a daily "view from above" note drawn from current science and nature news, with a cited source, plus evening-review questions. It can send an optional **daily push reminder** and add tasks to your calendar. |
+| **Stoic's Assistant** | Every morning it builds your plan from your checklist, today's events on your calendar (**Google Calendar** via its private iCal address, or any **CalDAV** calendar) and yesterday's progress. Each task is scored for **relevance** and **importance**, tagged with what you control and a virtue, and given a practical Stoic **approach** and a **topic to reflect on**. It adds a daily "view from above" note drawn from current science and nature news, with a cited source, plus evening-review questions. It can send an optional **daily push reminder** and add tasks to your calendar. |
 | **Stoic's Library** | The public-domain classics, readable offline with search, bookmarks and sharing: *Meditations* (George Long translation), Epictetus' *Enchiridion* (Higginson) and Seneca's *Of a Happy Life* and *Of Anger* (L'Estrange). Includes a daily quote. |
 
 Mentor and Library work without an account. Checklist and Assistant need a free account so your data stays private to you.
@@ -28,7 +28,7 @@ Same framework as Conexo Casa's `conexo-network` app:
 - **Backend:** Supabase (Postgres with Row Level Security, Auth, and Deno Edge Functions).
   - `stoic-coach`: checklist interviewer (LLM tool calls write `checklist_items`).
   - `daily-plan`: builds the daily plan, and in scheduler mode sends the morning reminders.
-  - `calendar`: CalDAV connect, test, read a day (server-side recurrence expansion) and add an event. Passwords are AES-256-GCM encrypted at rest.
+  - `calendar`: connect a CalDAV calendar (read + add events, server-side recurrence expansion) or a read-only iCal link such as Google Calendar's secret address (recurrence, EXDATE and moved instances expanded in `_shared/icsfeed.ts`). Passwords and private links are AES-256-GCM encrypted at rest.
   - `push`: VAPID public key and test notification.
 - **AI:** any OpenAI-compatible model via [OpenRouter](https://openrouter.ai) (default `anthropic/claude-haiku-4.5`). Each user has a daily usage cap.
 - **Content:** `src/content/` (lessons, videos, reading list) and `public/library/*.json` (generated from Project Gutenberg plain text).
@@ -74,7 +74,7 @@ Tests: `cd tests/deno && deno test -A .`
 ## Privacy
 
 - Your checklist, coach conversation, plans and calendar connection are visible only to you (Row Level Security). The daily news note is shared by everyone and contains no personal data.
-- Your CalDAV password is encrypted and never sent back to the browser. Use an app password where your provider offers one.
+- Your CalDAV password or private calendar link is encrypted and never sent back to the browser. Use an app password where your provider offers one.
 - No ads, no analytics, no tracking. Videos open on YouTube.
 - The AI can make mistakes and is not a substitute for medical, legal, financial or mental-health care. In the US, call or text **988** if you are in crisis.
 

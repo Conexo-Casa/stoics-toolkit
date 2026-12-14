@@ -6,16 +6,22 @@ import { getProperty, parseICalDate, splitVEvents, toICalStamp, unfoldICal } fro
 export interface CalCreds { url: string; username: string; password: string }
 export interface CalEvent { uid: string; title: string; start: string | null; end: string | null; allDay: boolean; location?: string; kind: "event" | "todo" }
 
-/** HTTPS only, and no obviously internal hosts (SSRF guard). */
+/** No obviously internal hosts (SSRF guard). Shared with the iCal feed reader. */
+export function assertPublicHost(u: URL): void {
+  const h = u.hostname.toLowerCase();
+  if (h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") ||
+      /^(127\.|10\.|192\.168\.|169\.254\.|0\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(h) ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(h) || h.startsWith("[")) {
+    throw new Error("That calendar address points at a private network, which isn't allowed.");
+  }
+}
+
+/** HTTPS only, public hosts only. */
 export function validateCalendarUrl(raw: string): string {
   let u: URL;
   try { u = new URL(raw.trim()); } catch { throw new Error("That calendar address isn't a valid URL."); }
   if (u.protocol !== "https:") throw new Error("The calendar address must start with https://");
-  const h = u.hostname.toLowerCase();
-  if (h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") ||
-      /^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h) || h.startsWith("[")) {
-    throw new Error("That calendar address points at a private network, which isn't allowed.");
-  }
+  assertPublicHost(u);
   if (!u.pathname.endsWith("/")) u.pathname += "/";
   return u.toString();
 }

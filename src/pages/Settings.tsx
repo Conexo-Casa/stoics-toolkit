@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { callFn, supabase } from "@/lib/supabase";
 
@@ -92,25 +93,38 @@ function Reminders({ userId }: { userId: string }) {
   );
 }
 
-function Calendar() {
-  const qc = useQueryClient();
-  const status = useQuery({ queryKey: ["cal"], queryFn: () => callFn<{ connected: boolean; url?: string; username?: string }>("calendar", { action: "status" }) });
-  const [f, setF] = useState({ url: "", username: "", password: "" });
+type CalStatus = { connected: boolean; kind?: "caldav" | "ics"; writable?: boolean; url?: string; username?: string };
+
+function GoogleCalendarForm({ onSaved }: { onSaved: () => void }) {
+  const [url, setUrl] = useState("");
   const save = useMutation({
-    mutationFn: () => callFn<{ name: string }>("calendar", { action: "save", ...f }),
-    onSuccess: (r) => { toast.success(`Connected to “${r.name}”`); setF({ url: "", username: "", password: "" }); qc.invalidateQueries({ queryKey: ["cal"] }); },
+    mutationFn: () => callFn<{ name: string }>("calendar", { action: "save", kind: "ics", url }),
+    onSuccess: (r) => { toast.success(`Connected to “${r.name}”`); setUrl(""); onSaved(); },
     onError: (e: Error) => toast.error(e.message),
   });
-  const remove = useMutation({ mutationFn: () => callFn("calendar", { action: "remove" }), onSuccess: () => qc.invalidateQueries({ queryKey: ["cal"] }) });
-
-  if (status.isLoading) return <p className="text-sm text-muted-foreground">Checking…</p>;
-  if (status.data?.connected) return (
-    <div className="space-y-2 text-sm">
-      <p>Connected as <span className="font-medium">{status.data.username}</span></p>
-      <p className="break-all text-muted-foreground">{status.data.url}</p>
-      <Button variant="outline" size="sm" onClick={() => remove.mutate()}>Disconnect</Button>
-    </div>
+  return (
+    <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+      <p className="text-sm text-muted-foreground">Your plan will include your Google appointments. Google only lets apps <em>read</em> this way, so new tasks are added with an “Open in Google Calendar” button.</p>
+      <ol className="list-decimal space-y-1.5 pl-5 text-sm">
+        <li>On a computer, open <a className="text-bronze underline" href="https://calendar.google.com/calendar/r/settings" target="_blank" rel="noopener noreferrer">Google Calendar settings</a>. (The phone app doesn't show this option.)</li>
+        <li>On the left, under <span className="font-medium">Settings for my calendars</span>, click your calendar.</li>
+        <li>Choose <span className="font-medium">Integrate calendar</span>, then copy the <span className="font-medium">Secret address in iCal format</span>.</li>
+        <li>Paste it below.</li>
+      </ol>
+      <div><Label htmlFor="gu">Secret address in iCal format</Label><Input id="gu" className="h-11" inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://calendar.google.com/calendar/ical/…/private-…/basic.ics" value={url} onChange={(e) => setUrl(e.target.value)} /></div>
+      <p className="text-xs text-muted-foreground">Keep this address private: anyone who has it can see your calendar. We store it encrypted. If you ever share it by mistake, use “Reset” next to it in Google and connect again. Work or school accounts may have this option turned off.</p>
+      <Button type="submit" className="h-11 w-full" disabled={save.isPending || !url}>{save.isPending ? "Checking the calendar…" : "Connect Google Calendar"}</Button>
+    </form>
   );
+}
+
+function CalDavForm({ onSaved }: { onSaved: () => void }) {
+  const [f, setF] = useState({ url: "", username: "", password: "" });
+  const save = useMutation({
+    mutationFn: () => callFn<{ name: string }>("calendar", { action: "save", kind: "caldav", ...f }),
+    onSuccess: (r) => { toast.success(`Connected to “${r.name}”`); setF({ url: "", username: "", password: "" }); onSaved(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
   return (
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <p className="text-sm text-muted-foreground">Works with any CalDAV calendar: Nextcloud, Fastmail, iCloud, mailcow/SOGo, Radicale. Use an <em>app password</em> where your provider offers one. It's stored encrypted and used only to read and add events.</p>
@@ -119,6 +133,41 @@ function Calendar() {
       <div><Label htmlFor="cp">App password</Label><Input id="cp" className="h-11" type="password" autoComplete="current-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></div>
       <Button type="submit" className="h-11 w-full" disabled={save.isPending || !f.url || !f.username || !f.password}>{save.isPending ? "Testing connection…" : "Connect calendar"}</Button>
     </form>
+  );
+}
+
+function Calendar() {
+  const qc = useQueryClient();
+  const status = useQuery({ queryKey: ["cal"], queryFn: () => callFn<CalStatus>("calendar", { action: "status" }) });
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["cal"] }); qc.invalidateQueries({ queryKey: ["plan"] }); };
+  const remove = useMutation({ mutationFn: () => callFn("calendar", { action: "remove" }), onSuccess: refresh });
+
+  if (status.isLoading) return <p className="text-sm text-muted-foreground">Checking…</p>;
+  if (status.data?.connected) return (
+    <div className="space-y-2 text-sm">
+      {status.data.kind === "ics" ? (
+        <>
+          <p>Connected to <span className="font-medium">{status.data.url}</span> (read-only)</p>
+          <p className="text-muted-foreground">Your plan includes your appointments. To add a task, use “Add to calendar” on Today; it opens Google Calendar with the details filled in.</p>
+        </>
+      ) : (
+        <>
+          <p>Connected as <span className="font-medium">{status.data.username}</span></p>
+          <p className="break-all text-muted-foreground">{status.data.url}</p>
+        </>
+      )}
+      <Button variant="outline" size="sm" onClick={() => remove.mutate()}>Disconnect</Button>
+    </div>
+  );
+  return (
+    <Tabs defaultValue="google">
+      <TabsList className="mb-3 grid w-full grid-cols-2">
+        <TabsTrigger value="google">Google Calendar</TabsTrigger>
+        <TabsTrigger value="caldav">Other (CalDAV)</TabsTrigger>
+      </TabsList>
+      <TabsContent value="google"><GoogleCalendarForm onSaved={refresh} /></TabsContent>
+      <TabsContent value="caldav"><CalDavForm onSaved={refresh} /></TabsContent>
+    </Tabs>
   );
 }
 
